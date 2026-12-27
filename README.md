@@ -20,7 +20,6 @@ Browser / curl  ->  Proxy (:8080)  ->  Origin server (:9000)
 | `origin.py` | Test server; each path shows one caching situation |
 | `benchmark.py` | Runs the three experiments, writes `results/*.csv` |
 | `charts.py` | Draws the charts from those files |
-| `demo/` | Demo scripts: `live_demo.py` (step by step) and `run_demo.py` (recording) |
 | `tests/` | Unit tests and end-to-end tests |
 
 ## Run
