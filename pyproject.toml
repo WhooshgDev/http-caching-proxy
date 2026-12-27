@@ -1,0 +1,6 @@
+[project]
+name = "http-caching-proxy"
+version = "0.1.0"
+description = "HTTP caching proxy built on raw sockets (RFC 9111)"
+requires-python = ">=3.11"
+dependencies = []
