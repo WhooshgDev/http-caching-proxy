@@ -34,6 +34,11 @@ uv run python origin.py --delay 0.3
 uv run python proxy.py
 ```
 
+The proxy keeps its copies in the folder `.cache` and loads them at the next
+start. For an empty cache, delete that folder before you start the proxy.
+`--cache-dir=name` uses another folder, and `--cache-dir=""` keeps the copies
+in memory only.
+
 In a third terminal, repeat this command and watch `X-Cache`:
 
 ```powershell
@@ -109,6 +114,7 @@ the origin took up to about 20 ms longer.
 - HTTPS goes through a `CONNECT` tunnel (port 443 only). It is encrypted, so it
   is never cached.
 - One request per connection; no persistent connections.
-- A whole body is held in memory, up to 64 MB. The cache is lost on exit.
+- A whole body is held in memory, up to 64 MB.
+- With `--cache-dir=""` the cache is in memory only and is lost on exit.
 - Partial content (`Range`) is forwarded but not cached.
 - Simultaneous misses for one URL each go to the origin.

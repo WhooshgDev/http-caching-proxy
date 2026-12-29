@@ -202,7 +202,11 @@ class Cache:
             while self.used_bytes + entry.size > self.max_bytes:
                 self._remove(next(iter(self._entries)))
                 self.evictions += 1
-            item = self._write_disk(entry) if self.cache_dir is not None else entry
+            try:
+                item = self._write_disk(entry) if self.cache_dir is not None else entry
+            except OSError:  # the folder was deleted or the disk is full
+                self._delete_files(_key_digest(entry.key))
+                return False
             self._entries[entry.key] = item
             self._by_url.setdefault(entry.url, set()).add(entry.key)
             self.used_bytes += item.size
@@ -230,3 +234,11 @@ class Cache:
         if self.cache_dir is not None:
             self._meta_path(item.digest).unlink(missing_ok=True)
             self._body_path(item.digest).unlink(missing_ok=True)
+
+    def _delete_files(self, digest):
+        """Delete what a failed write left behind, if that is possible."""
+        for ending in ("body.tmp", "meta.tmp", "body"):
+            try:
+                (self.cache_dir / f"{digest}.{ending}").unlink(missing_ok=True)
+            except OSError:
+                pass

@@ -1,7 +1,9 @@
 """Unit tests for the caching rules. No networking; time is just a number."""
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 import policy
 from cache import Cache, Entry
 from http_message import Headers, Request, Response
@@ -155,6 +157,43 @@ class Storage(unittest.TestCase):
 
             reloaded.invalidate("http://a/1")
             self.assertEqual(len(list(Path(tmp).glob("*.body"))), 1)
+
+    def test_put_after_the_folder_was_deleted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "cache"
+            cache = Cache(cache_dir=folder)
+            one = entry("http://a/1")
+            self.assertTrue(cache.put(one))
+            shutil.rmtree(folder)
+
+            self.assertFalse(cache.put(entry("http://a/2")))
+            self.assertEqual((len(cache), cache.used_bytes), (1, one.size))
+            self.assertIsNone(cache.get("http://a/2", Headers()))
+
+            self.assertFalse(cache.put(one))  # its old copy no longer counts
+            self.assertEqual((len(cache), cache.used_bytes), (0, 0))
+            self.assertIsNone(cache.get("http://a/1", Headers()))
+
+    def test_failed_write_leaves_no_files(self):
+        for step, results in [
+            ("cache.os.replace", [None, OSError("disk full")]),  # leaves both .tmp files
+            ("cache.Path.write_text", [OSError("disk full")]),  # leaves the .body file
+        ]:
+            with self.subTest(step), tempfile.TemporaryDirectory() as tmp:
+                cache = Cache(cache_dir=tmp)
+                with mock.patch(step, side_effect=results):
+                    self.assertFalse(cache.put(entry()))
+                self.assertEqual([p.name for p in Path(tmp).iterdir()], [])
+                self.assertEqual((len(cache), cache.used_bytes), (0, 0))
+                self.assertTrue(cache.put(entry()))  # works again when there is space
+
+    def test_failed_write_when_files_cannot_be_deleted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Cache(cache_dir=tmp)
+            with (mock.patch("cache.os.replace", side_effect=OSError("disk full")),
+                  mock.patch("cache.Path.unlink", side_effect=PermissionError("in use"))):
+                self.assertFalse(cache.put(entry()))
+            self.assertEqual((len(cache), cache.used_bytes), (0, 0))
 
 
 if __name__ == "__main__":

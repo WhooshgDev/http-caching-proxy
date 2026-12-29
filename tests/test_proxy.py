@@ -2,11 +2,13 @@
 
 The proxy and the origin share a fake clock, so expiry needs no sleeping.
 """
+import shutil
 import tempfile
 import socket
 import threading
 import time
 import unittest
+from unittest import mock
 
 from cache import Cache
 from http_message import read_response
@@ -167,6 +169,38 @@ class OriginDown(ProxyTest):
     def test_nothing_cached(self):
         self.stop_origin()
         self.assertEqual(self.ask("/static").status, 502)
+
+
+class CacheFolderFails(ProxyTest):
+    """The proxy can't write to its cache folder. Clients still get every page."""
+
+    def setUp(self):
+        super().setUp()
+        self.folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.folder, ignore_errors=True)
+        self.proxy.cache = Cache(cache_dir=self.folder)
+        self.ask("/static")  # stored while the folder still works
+
+    def test_new_page_after_the_folder_was_deleted(self):
+        shutil.rmtree(self.folder)
+        for _ in range(2):  # nothing is stored, so the second answer is a MISS too
+            answer = self.ask("/obj/1")
+            self.assertEqual((answer.status, answer.outcome, answer.body),
+                             (200, "MISS", b"/obj/1 version 1\n"))
+
+    def test_old_page_after_the_folder_was_deleted(self):
+        shutil.rmtree(self.folder)
+        self.clock.offset = 20
+        answer = self.ask("/static")
+        self.assertEqual((answer.status, answer.body), (200, b"/static version 1\n"))
+
+    def test_old_page_when_the_disk_is_full(self):
+        # The old copy can still be read, so the proxy asks the origin about it.
+        self.clock.offset = 20
+        with mock.patch("cache.Path.write_bytes", side_effect=OSError("disk full")):
+            answer = self.ask("/static")
+        self.assertEqual((answer.status, answer.outcome, answer.body),
+                         (200, "REVALIDATED", b"/static version 1\n"))
 
 
 class Forwarding(ProxyTest):
