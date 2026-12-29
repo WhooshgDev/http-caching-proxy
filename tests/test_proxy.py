@@ -202,6 +202,19 @@ class CacheFolderFails(ProxyTest):
         self.assertEqual((answer.status, answer.outcome, answer.body),
                          (200, "REVALIDATED", b"/static version 1\n"))
 
+    def test_old_page_when_files_cannot_be_deleted(self):
+        self.clock.offset = 20
+        with mock.patch("cache.Path.unlink", side_effect=PermissionError("in use")):
+            answer = self.ask("/static")
+        self.assertEqual((answer.status, answer.outcome, answer.body),
+                         (200, "REVALIDATED", b"/static version 1\n"))
+
+    def test_post_when_files_cannot_be_deleted(self):
+        with mock.patch("cache.Path.unlink", side_effect=PermissionError("in use")):
+            self.assertEqual(self.ask("/static", "POST", b"new").status, 200)
+            after = self.ask("/static")
+        self.assertEqual((after.outcome, after.body), ("MISS", b"/static version 2\n"))
+
 
 class Forwarding(ProxyTest):
     def test_hop_by_hop_headers_are_removed(self):

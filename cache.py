@@ -232,12 +232,11 @@ class Cache:
         if not keys:
             del self._by_url[item.url]
         if self.cache_dir is not None:
-            self._meta_path(item.digest).unlink(missing_ok=True)
-            self._body_path(item.digest).unlink(missing_ok=True)
+            self._delete_files(item.digest)
 
     def _delete_files(self, digest):
-        """Delete what a failed write left behind, if that is possible."""
-        for ending in ("body.tmp", "meta.tmp", "body"):
+        """Delete all files of one page, if that is possible."""
+        for ending in ("meta.json", "body", "meta.tmp", "body.tmp"):
             try:
                 (self.cache_dir / f"{digest}.{ending}").unlink(missing_ok=True)
             except OSError:

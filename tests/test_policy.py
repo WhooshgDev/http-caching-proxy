@@ -157,6 +157,7 @@ class Storage(unittest.TestCase):
 
             reloaded.invalidate("http://a/1")
             self.assertEqual(len(list(Path(tmp).glob("*.body"))), 1)
+            self.assertEqual(len(list(Path(tmp).glob("*.meta.json"))), 1)
 
     def test_put_after_the_folder_was_deleted(self):
         with tempfile.TemporaryDirectory() as tmp:
