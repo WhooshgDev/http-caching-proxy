@@ -354,14 +354,22 @@ def main():
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--cache-mb", type=float, default=50, help="cache size limit")
+    parser.add_argument("--cache-dir", default=".cache", help="disk cache directory (empty for RAM)")
     parser.add_argument("--timeout", type=float, default=10, help="seconds")
     parser.add_argument("--no-cache", action="store_true", help="forward only")
     args = parser.parse_args()
 
-    cache = None if args.no_cache else Cache(int(args.cache_mb * 1024 * 1024))
+    cache_dir = args.cache_dir or None
+    cache = None if args.no_cache else Cache(int(args.cache_mb * 1024 * 1024), cache_dir=cache_dir)
     server = ProxyServer(args.host, args.port, cache, args.timeout, verbose=True)
-    print(f"Proxy on http://{args.host}:{server.port}, cache "
-          f"{'off' if cache is None else f'{args.cache_mb:g} MB'}. Ctrl+C to stop.", flush=True)
+    if cache is None:
+        cache_info = "off"
+    elif cache_dir:
+        cache_info = f"{args.cache_mb:g} MB on disk ({cache_dir}, {len(cache)} loaded)"
+    else:
+        cache_info = f"{args.cache_mb:g} MB in memory"
+    print(f"Proxy on http://{args.host}:{server.port}, cache {cache_info}. Ctrl+C to stop.",
+          flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -370,6 +378,12 @@ def main():
     print("\nSummary")
     for name, value in sorted(server.stats.items()):
         print(f"  {name:<18}{value}")
+    cacheable = sum(server.stats[k] for k in ("HIT", "REVALIDATED", "MISS", "STALE"))
+    if cacheable:
+        hit_ratio = server.stats["HIT"] / cacheable
+        reused_ratio = (server.stats["HIT"] + server.stats["REVALIDATED"]) / cacheable
+        print(f"  {'hit_ratio':<18}{hit_ratio:.2%}")
+        print(f"  {'reused_ratio':<18}{reused_ratio:.2%} (HIT + REVALIDATED)")
 
 
 if __name__ == "__main__":

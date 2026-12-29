@@ -29,6 +29,7 @@ PAGES = {
     "/vary": {"Cache-Control": "max-age=60", "Vary": "Accept-Language"},
     "/chunked": {"Cache-Control": "max-age=60"},
     "/cookie": {"Set-Cookie": "session=abc"},
+    "/last-modified": {"Cache-Control": "no-cache", "Last-Modified": 1_700_000_000},
 }
 
 
@@ -87,7 +88,8 @@ class Handler(BaseHTTPRequestHandler):
         if "Expires" in headers:
             headers["Expires"] = self.date_time_string(self.server.clock() + headers["Expires"])
         if "Last-Modified" in headers:
-            headers["Last-Modified"] = self.date_time_string(headers["Last-Modified"])
+            headers["Last-Modified"] = self.date_time_string(
+                headers["Last-Modified"] + self.server.versions[url.path])
         else:
             headers["ETag"] = '"%s"' % hashlib.sha256(body).hexdigest()[:12]
 

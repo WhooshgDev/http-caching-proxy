@@ -18,6 +18,7 @@ import random
 import socket
 import statistics
 import time
+import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -189,16 +190,17 @@ def save(name, rows):
 
 def main():
     # The timing experiments run alone, so nothing else disturbs them.
-    origin = Origin(port=0, delay=ORIGIN_DELAY).start()
-    cached = ProxyServer(port=0, cache=Cache()).start()
-    plain = ProxyServer(port=0, cache=None).start()
-    first = response_times(origin, cached, plain)
-    save("1_response_time.csv", first)
-    means = {row["case"]: row["mean"] for row in first}
-    save("3_average_delay.csv", average_delay(origin, cached, means["HIT"], means["MISS"]))
-    for server in (cached, plain):
-        server.close()
-    origin.shutdown()
+    with tempfile.TemporaryDirectory() as cache_dir:
+        origin = Origin(port=0, delay=ORIGIN_DELAY).start()
+        cached = ProxyServer(port=0, cache=Cache(cache_dir=cache_dir)).start()
+        plain = ProxyServer(port=0, cache=None).start()
+        first = response_times(origin, cached, plain)
+        save("1_response_time.csv", first)
+        means = {row["case"]: row["mean"] for row in first}
+        save("3_average_delay.csv", average_delay(origin, cached, means["HIT"], means["MISS"]))
+        for server in (cached, plain):
+            server.close()
+        origin.shutdown()
     save("2_hit_rate.csv", hit_rates())
 
 

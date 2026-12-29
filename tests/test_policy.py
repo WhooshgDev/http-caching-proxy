@@ -1,7 +1,7 @@
 """Unit tests for the caching rules. No networking; time is just a number."""
-
+import tempfile
 import unittest
-
+from pathlib import Path
 import policy
 from cache import Cache, Entry
 from http_message import Headers, Request, Response
@@ -134,6 +134,27 @@ class Storage(unittest.TestCase):
         self.assertIsNone(cache.get("http://a/", Headers([("Accept-Language", "fr")])))
         cache.invalidate("http://a/")
         self.assertEqual((len(cache), cache.used_bytes), (0, 0))
+
+    def test_disk_persistence_and_eviction(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            one = entry("http://a/1", b"x" * 100)
+            cache = Cache(max_bytes=one.size * 2, cache_dir=tmp)
+            cache.put(one)
+            cache.put(entry("http://a/2", b"y" * 100))
+            self.assertEqual(len(list(Path(tmp).glob("*.body"))), 2)
+
+            # Restarting the cache reloads entries from disk.
+            reloaded = Cache(max_bytes=one.size * 2, cache_dir=tmp)
+            self.assertEqual(len(reloaded), 2)
+            self.assertEqual(reloaded.get("http://a/1", Headers()).body, b"x" * 100)
+
+            # Adding a 3rd entry evicts /2 from both index and disk.
+            reloaded.put(entry("http://a/3", b"z" * 100))
+            self.assertIsNone(reloaded.get("http://a/2", Headers()))
+            self.assertEqual(len(list(Path(tmp).glob("*.body"))), 2)
+
+            reloaded.invalidate("http://a/1")
+            self.assertEqual(len(list(Path(tmp).glob("*.body"))), 1)
 
 
 if __name__ == "__main__":

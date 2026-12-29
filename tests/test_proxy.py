@@ -2,7 +2,7 @@
 
 The proxy and the origin share a fake clock, so expiry needs no sleeping.
 """
-
+import tempfile
 import socket
 import threading
 import time
@@ -121,6 +121,30 @@ class Caching(ProxyTest):
     def test_cache_disabled(self):
         self.proxy.cache = None
         self.assertEqual(self.outcomes("/static"), ["BYPASS", "BYPASS"])
+
+    def test_disk_cache_survives_proxy_restart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first_proxy = ProxyServer(port=0, cache=Cache(cache_dir=tmp), timeout=3,
+                                      clock=self.clock).start()
+            try:
+                old_proxy = self.proxy
+                self.proxy = first_proxy
+                self.assertEqual(self.ask("/static").outcome, "MISS")
+            finally:
+                first_proxy.close()
+                self.proxy = old_proxy
+
+            second_proxy = ProxyServer(port=0, cache=Cache(cache_dir=tmp), timeout=3,
+                                       clock=self.clock).start()
+            try:
+                self.proxy = second_proxy
+                reloaded = self.ask("/static")
+                self.assertEqual((reloaded.outcome, reloaded.body),
+                                 ("HIT", b"/static version 1\n"))
+                self.assertEqual(len(self.origin.requests), 1)
+            finally:
+                second_proxy.close()
+                self.proxy = old_proxy
 
 
 class OriginDown(ProxyTest):

@@ -1,0 +1,6 @@
+case,n,mean,median,p95,origin_body_bytes_per_request
+"Direct, no proxy",80,51.6647,51.626,52.3494,10000.0
+"Proxy, cache off",80,53.1908,52.7738,55.0449,10000.0
+MISS,80,55.7673,55.5222,58.7492,10000.0
+REVALIDATED,80,65.9943,65.8656,69.6417,0.0
+HIT,80,1.6758,1.383,2.7823,0.0

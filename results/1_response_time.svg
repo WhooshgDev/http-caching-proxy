@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" font-family="Segoe UI, system-ui, sans-serif">
+<rect width="900" height="520" fill="#ffffff"/>
+<text x="30.0" y="42.0" font-size="22" fill="#191919" text-anchor="start" font-weight="600">A cache hit is about 40 times faster than a miss</text>
+<text x="30.0" y="68.0" font-size="15" fill="#666666" text-anchor="start" >Median response time, 80 requests per case, 10 KB page, origin delay 50 ms</text>
+<text x="176.0" y="132.0" font-size="16" fill="#191919" text-anchor="end" >Direct, no proxy</text>
+<path fill="#257de0" d="M190,115 h474.1 q4,0 4,4 v16 q0,4 -4,4 h-474.1 z"/>
+<text x="676.1" y="132.0" font-size="16" fill="#191919" text-anchor="start" >51.6 ms</text>
+<text x="176.0" y="212.0" font-size="16" fill="#191919" text-anchor="end" >Proxy, cache off</text>
+<path fill="#257de0" d="M190,195 h484.8 q4,0 4,4 v16 q0,4 -4,4 h-484.8 z"/>
+<text x="686.8" y="212.0" font-size="16" fill="#191919" text-anchor="start" >52.8 ms</text>
+<text x="176.0" y="292.0" font-size="16" fill="#191919" text-anchor="end" >MISS</text>
+<path fill="#257de0" d="M190,275 h510.2 q4,0 4,4 v16 q0,4 -4,4 h-510.2 z"/>
+<text x="712.2" y="292.0" font-size="16" fill="#191919" text-anchor="start" >55.5 ms</text>
+<text x="176.0" y="372.0" font-size="16" fill="#191919" text-anchor="end" >REVALIDATED</text>
+<path fill="#257de0" d="M190,355 h606.0 q4,0 4,4 v16 q0,4 -4,4 h-606.0 z"/>
+<text x="808.0" y="372.0" font-size="16" fill="#191919" text-anchor="start" >65.9 ms</text>
+<text x="176.0" y="452.0" font-size="16" fill="#191919" text-anchor="end" >HIT</text>
+<path fill="#257de0" d="M190,435 h8.8 q4,0 4,4 v16 q0,4 -4,4 h-8.8 z"/>
+<text x="210.8" y="452.0" font-size="16" fill="#191919" text-anchor="start" >1.4 ms</text>
+<path d="M190,103 V489" stroke="#c2c2c2"/>
+</svg>
