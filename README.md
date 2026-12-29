@@ -20,6 +20,7 @@ Browser / curl  ->  Proxy (:8080)  ->  Origin server (:9000)
 | `origin.py` | Test server; each path shows one caching situation |
 | `benchmark.py` | Runs the three experiments, writes `results/*.csv` |
 | `charts.py` | Draws the charts from those files |
+| `demo/live_demo.py` | Client for the live demo, five steps |
 | `tests/` | Unit tests and end-to-end tests |
 
 ## Run
@@ -61,6 +62,18 @@ curl.exe -i -x http://127.0.0.1:8080 -d x http://127.0.0.1:9000/static
 
 Use `127.0.0.1`, not `localhost`: Windows may try IPv6 first, which adds a
 delay and distorts measurements.
+
+## Demo
+
+Start the origin and the proxy as above, with an empty cache. Then run this in
+a third terminal and press Enter for each step (Windows only):
+
+```powershell
+uv run python demo/live_demo.py
+```
+
+It shows `MISS`, `HIT`, `REVALIDATED`, a changed page and `STALE`, and checks
+that `X-Cache` is right.
 
 ## Tests
 
